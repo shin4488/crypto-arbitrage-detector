@@ -21,9 +21,12 @@ export function useArbitrageFeed(url: string, options: FeedOptions = {}): FeedSt
 
   useEffect(() => {
     let active = true;
+    // 描画のタイミングで反映する予約。タイマーで予約したときと、予約が無いときは null
+    let frame: number | null = null;
 
     function flush(): void {
       flushScheduled.current = false;
+      frame = null;
       if (!active || pending.current.length === 0) {
         return;
       }
@@ -39,11 +42,22 @@ export function useArbitrageFeed(url: string, options: FeedOptions = {}): FeedSt
       flushScheduled.current = true;
       // 画面の描画タイミングに合わせてまとめる。バックグラウンドタブでは rAF が止まるので setTimeout で補う
       if (typeof requestAnimationFrame === 'function' && document.visibilityState === 'visible') {
-        requestAnimationFrame(flush);
+        frame = requestAnimationFrame(flush);
       } else {
         setTimeout(flush, 100);
       }
     }
+
+    // 予約した rAF は、呼ばれる前にタブが非表示になると表示に戻るまで呼ばれず、その間の受信分が反映されない。
+    // 非表示になった時点で予約をタイマーへ移す
+    function onVisibilityChange(): void {
+      if (document.visibilityState !== 'visible' && frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+        setTimeout(flush, 100);
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const client = createWsClient({
       url,
@@ -67,6 +81,7 @@ export function useArbitrageFeed(url: string, options: FeedOptions = {}): FeedSt
     return () => {
       active = false;
       pending.current = [];
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       client.close();
     };
   }, [url, options.WebSocketImpl]);
