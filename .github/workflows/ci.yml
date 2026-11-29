@@ -44,7 +44,8 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.15.0
+          # 版は backend/.golangci-lint-version に書く（backend/Makefile も同じファイルを読む）。パスは working-directory からの相対
+          version-file: .golangci-lint-version
           working-directory: backend
       - name: 既知の脆弱性検査（govulncheck）
         uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
@@ -89,6 +90,8 @@ jobs:
       - name: イメージをビルド
         run: docker build -t crypto-arbitrage-detector:ci .
       # backend ジョブの govulncheck は CI の Go で検査するため、本番に入るバイナリを Dockerfile の Go のまま検査する
+      # govulncheck は版を固定せず @latest にする。照合する脆弱性データベースは実行のたびに最新を取得するため、
+      # 検査する側も最新にそろえる（backend ジョブの govulncheck-action も @latest を入れる）
       - name: 実行バイナリの既知の脆弱性検査（govulncheck）
         run: |
           docker build --target backend -t crypto-arbitrage-detector:ci-backend .

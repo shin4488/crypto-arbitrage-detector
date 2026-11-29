@@ -3,19 +3,15 @@
 # Go はローカルに入れない前提なので、既定では Docker コンテナの中で go コマンドを動かす。
 # ローカルに Go がある環境や CI では `make test GO=go` のように上書きできる。
 
-GO_IMAGE      ?= golang:1.27-alpine
-LINT_IMAGE    ?= golangci/golangci-lint:v2.15.0
+# golangci-lint の版は .golangci-lint-version に書く。CI（golangci-lint-action の version-file）も同じファイルを読む
+LINT_IMAGE    ?= golangci/golangci-lint:$(shell cat .golangci-lint-version)
 MOD_CACHE     ?= crypto-arb-gomod
 BUILD_CACHE   ?= crypto-arb-gobuild
 LINT_CACHE    ?= crypto-arb-golangci
 
-# コンテナ内で動かす go コマンド。モジュールとビルドのキャッシュは名前付きボリュームに残し、2回目以降を速くする。
-DOCKER_GO = docker run --rm -t \
-	-v "$(CURDIR)":/src -w /src \
-	-v $(MOD_CACHE):/go/pkg/mod \
-	-v $(BUILD_CACHE):/root/.cache/go-build \
-	-e CGO_ENABLED=0 \
-	$(GO_IMAGE)
+# コンテナ内で動かす go コマンド。Go のイメージをここで別に指定しないよう、docker-compose.yml の backend-dev
+# （ダイジェストで固定したイメージ）で動かす。モジュールとビルドのキャッシュも backend-dev のボリュームを使う。
+DOCKER_GO = docker compose -f ../docker-compose.yml run --rm --no-deps -T backend-dev
 GO ?= $(DOCKER_GO) go
 
 # コンテナ内で動かす golangci-lint。整形（fmt）と静的検査（run）の両方に使い、どちらの設定も .golangci.yml にまとめる。
