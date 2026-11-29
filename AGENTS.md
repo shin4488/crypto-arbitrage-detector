@@ -35,6 +35,7 @@ docker compose run --rm --no-deps -T frontend-dev sh -c 'corepack yarn install -
 - `server` はクライアントごとの送信箱に対象の最新状態を保持し、遅いクライアントを分離する。
 - 取引所共通の接続処理は `exchange/wsclient`、固有処理は `binance/`・`okx/`。追加時は `exchange.Feed` を実装して `registry` に登録する。
 - 配信JSONを変える場合は `wire` のテストと `frontend/src/protocol/types.ts`・`test/fixtures.ts` をそろえる。
+- 保護ヘッダーは `securityheaders` がすべての応答に付ける。画面の読み込み先（外部のスクリプト・画像・フォント・接続先）を増やす場合や、`style` 要素や HTML に書く `style` 属性を使う場合は CSP をそろえ、ビルドした画面でコンソールに違反が出ないことを確かめる。
 - `backend/config.json` は `embed.go` で埋め込み、`internal/config` が読む。React/ViteのビルドもGoバイナリに埋め込む。設定変更は開発時には自動再起動、本番相当では再ビルドで反映する。
 
 ## 共有設定とhook

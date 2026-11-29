@@ -17,6 +17,7 @@ import (
 	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/engine"
 	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/exchange"
 	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/exchange/registry"
+	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/securityheaders"
 	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/server"
 	"github.com/shin4488/crypto-arbitrage-detector/backend/internal/webui"
 )
@@ -106,7 +107,10 @@ func (a *App) Run(ctx context.Context) error {
 		wg.Wait()
 		return fmt.Errorf("待ち受けに失敗: %w", err)
 	}
-	srv := &http.Server{Handler: a.mux, ReadHeaderTimeout: readHeaderTimeout}
+	srv := &http.Server{
+		Handler:           securityheaders.Middleware(a.mux, webui.InlineScriptHashes()),
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.Serve(ln) }()
 	a.log.Info("サーバーを開始しました", "addr", ln.Addr().String())
