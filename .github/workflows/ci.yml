@@ -90,6 +90,8 @@ jobs:
       - name: イメージをビルド
         run: docker build -t crypto-arbitrage-detector:ci .
       # backend ジョブの govulncheck は CI の Go で検査するため、本番に入るバイナリを Dockerfile の Go のまま検査する
+      # govulncheck は版を固定せず @latest にする。照合する脆弱性データベースは実行のたびに最新を取得するため、
+      # 検査する側も最新にそろえる（backend ジョブの govulncheck-action も @latest を入れる）
       - name: 実行バイナリの既知の脆弱性検査（govulncheck）
         run: |
           docker build --target backend -t crypto-arbitrage-detector:ci-backend .
