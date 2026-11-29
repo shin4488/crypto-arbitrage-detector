@@ -119,6 +119,8 @@ make lint   # 静的検査（go vet, golangci-lint, 型検査, Biome）
 
 広告向けの Google シグナルと広告のパーソナライズは無効です。拡張計測はページビュー・スクロール・離脱クリックを使い、フォーム・検索・動画・ダウンロードは無効にしています。解析タグがブロックされた場合も監視画面は動作します。
 
+応答の `Content-Security-Policy` が許可する外部の接続先は、[Google が広告機能なしの Google Analytics に案内している接続先](https://developers.google.com/tag-platform/security/guides/csp#google_analytics)だけです。広告向けの機能を有効にするときは、`backend/internal/securityheaders` の許可先も足してください。
+
 ## ディレクトリ構成
 
 ```text
@@ -132,6 +134,7 @@ crypto-arbitrage-detector/
 │   │   ├── domain/            # 取引所・通貨ペア・板の型
 │   │   ├── engine/            # 板の保持・判定・機会の履歴管理
 │   │   ├── exchange/          # 取引所への WebSocket 接続（共通の再接続処理、Binance / OKX 固有の処理）
+│   │   ├── securityheaders/   # すべての応答に付ける保護ヘッダー（Content-Security-Policy など）
 │   │   ├── server/            # クライアントへの WebSocket 配信
 │   │   ├── webui/             # 埋め込んだフロントエンドの配信
 │   │   └── wire/              # 配信する JSON の形式

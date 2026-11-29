@@ -5,10 +5,13 @@
 package webui
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"errors"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
@@ -48,4 +51,43 @@ func NewHandler(fsys fs.FS) http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
+}
+
+// InlineScriptHashes は、埋め込んだ index.html に直接書かれたスクリプトを CSP で許可するためのハッシュを返す。
+func InlineScriptHashes() []string {
+	sub, err := fs.Sub(dist, "dist")
+	if err != nil {
+		panic(err) // 埋め込みディレクトリ名は固定なので起こり得ない
+	}
+	return InlineScriptHashesIn(sub)
+}
+
+var (
+	// commentOrScript は HTML のコメントか script 要素に一致する。
+	// script 要素のときだけ、開始タグの属性と本文を取り出す。
+	// コメントも一致させるのは、コメントの中に書かれた <script> を要素として数えないため。
+	commentOrScript = regexp.MustCompile(`(?is)<!--.*?-->|<script\b([^>]*)>(.*?)</script\s*>`)
+	srcAttribute    = regexp.MustCompile(`(?i)(?:^|\s)src\s*=`)
+)
+
+// InlineScriptHashesIn は、fsys の index.html に直接書かれたスクリプト（src を持たない script 要素）ごとに CSP の script-src に書ける 'sha256-…' を返す（テスト用に公開）。
+// index.html が無ければ空を返す。
+//
+// ハッシュを起動時に求めるのは、スクリプトの文面を変えたときに CSP の側を直し忘れて実行が止まることを防ぐため。
+// 対象は自分でビルドした HTML なので、HTML の構文解析はせず、コメントと script 要素だけを見分ける。
+func InlineScriptHashesIn(fsys fs.FS) []string {
+	html, err := fs.ReadFile(fsys, "index.html")
+	if err != nil {
+		return nil
+	}
+	var hashes []string
+	for _, m := range commentOrScript.FindAllSubmatch(html, -1) {
+		attrs, body := m[1], m[2]
+		if len(body) == 0 || srcAttribute.Match(attrs) {
+			continue
+		}
+		sum := sha256.Sum256(body)
+		hashes = append(hashes, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
+	}
+	return hashes
 }

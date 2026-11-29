@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -70,5 +71,32 @@ func TestHandler_EmbeddedDoesNotPanic(t *testing.T) {
 	resp := get(t, h, "/")
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("status=%d", resp.StatusCode)
+	}
+}
+
+func TestInlineScriptHashesIn(t *testing.T) {
+	t.Parallel()
+	// ハッシュの対象は、src を持たない script 要素の開始タグと終了タグの間の文字列そのもの。
+	// 期待値は alert('Hello, world.'); の SHA-256（CSP の説明でよく使われる例）
+	fsys := fstest.MapFS{"index.html": {Data: []byte(`<!doctype html>
+<html>
+  <head>
+    <!-- コメントの中の <script>ignored()</script> は要素ではない -->
+    <script>alert('Hello, world.');</script>
+    <script type="module" crossorigin src="/assets/app-abc.js"></script>
+  </head>
+  <body></body>
+</html>`)}}
+	got := webui.InlineScriptHashesIn(fsys)
+	want := []string{"'sha256-qznLcsROx4GACP2dm0UCKCzCG+HiZ1guq6ZZDob/Tng='"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got=%v want=%v", got, want)
+	}
+}
+
+func TestInlineScriptHashesIn_WithoutBuild(t *testing.T) {
+	t.Parallel()
+	if got := webui.InlineScriptHashesIn(fstest.MapFS{".gitkeep": {Data: nil}}); len(got) != 0 {
+		t.Fatalf("ビルド結果を埋め込んでいなければ、許可するスクリプトは無い: %v", got)
 	}
 }

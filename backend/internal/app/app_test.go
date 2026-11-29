@@ -142,6 +142,12 @@ func TestApp_EndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
+	// 保護ヘッダーは app が組み立てたサーバー全体に付く（値は securityheaders のテストで確かめる）
+	for _, name := range []string{"Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"} {
+		if resp.Header.Get(name) == "" {
+			t.Errorf("応答に %s が無い", name)
+		}
+	}
 	var health map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&health); err != nil {
 		t.Fatal(err)
