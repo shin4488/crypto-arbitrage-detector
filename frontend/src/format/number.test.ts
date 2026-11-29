@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDecimals,
   divideDecimals,
   formatDecimal,
   formatPercent,
@@ -82,6 +83,22 @@ describe('signOf', () => {
     expect(signOf('0.000')).toBe(0);
     expect(signOf('-0')).toBe(0);
     expect(signOf('x')).toBe(0);
+  });
+});
+
+describe('addDecimals', () => {
+  it.each([
+    ['1.798', '0.41715', '2.21515'],
+    ['0.1', '0.2', '0.3'],
+    ['-0.2', '0.2', '0'],
+    ['-127.83', '3.04', '-124.79'],
+    ['99.5', '0.5', '100'],
+  ])('%s + %s = %s', (a, b, want) => {
+    expect(addDecimals(a, b)).toBe(want);
+  });
+
+  it('数値でなければ NaN', () => {
+    expect(addDecimals('x', '1')).toBe('NaN');
   });
 });
 
