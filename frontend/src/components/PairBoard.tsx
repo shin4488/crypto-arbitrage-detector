@@ -57,7 +57,12 @@ export const PairBoard = memo(function PairBoard({
   const handleKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
-      onAction({ type: 'moveBy', pair: pair.pair, delta: e.key === 'ArrowUp' ? -1 : 1 });
+      onAction({
+        type: 'moveBy',
+        pair: pair.pair,
+        delta: e.key === 'ArrowUp' ? -1 : 1,
+        visibleOnly: true,
+      });
     }
   };
   const events = dragEvents(drag, pair.pair);

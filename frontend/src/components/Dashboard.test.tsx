@@ -311,11 +311,21 @@ describe('Dashboard', () => {
       pair: 'BTC/USDT',
       target: 'ETH/USDT',
     });
-    // キーボード
+    // キーボード（カードは表示中のペアだけが並ぶので、表示中の隣と入れ替える）
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
-    expect(onLayoutAction).toHaveBeenCalledWith({ type: 'moveBy', pair: 'BTC/USDT', delta: 1 });
+    expect(onLayoutAction).toHaveBeenCalledWith({
+      type: 'moveBy',
+      pair: 'BTC/USDT',
+      delta: 1,
+      visibleOnly: true,
+    });
     fireEvent.keyDown(handle, { key: 'ArrowUp' });
-    expect(onLayoutAction).toHaveBeenCalledWith({ type: 'moveBy', pair: 'BTC/USDT', delta: -1 });
+    expect(onLayoutAction).toHaveBeenCalledWith({
+      type: 'moveBy',
+      pair: 'BTC/USDT',
+      delta: -1,
+      visibleOnly: true,
+    });
   });
 
   it('「表示するペア」のチップもドラッグ＆ドロップで並び替えられ、←→ キーでも動かせる', () => {

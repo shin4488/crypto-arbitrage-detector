@@ -134,6 +134,45 @@ describe('通貨ペアのカード', () => {
     ]);
   });
 
+  it('カードの ↑↓ キーは、隠したペアを飛ばして表示中の隣のカードと入れ替え、操作1回を1回だけ計測する', () => {
+    const view = render(<App />);
+    receivePair(pairFixture({ pair: 'SOL/USDT', base: 'SOL' }));
+    view.rerender(<App />);
+    // BTC・ETH・SOL の並びで、間の ETH を隠す
+    fireEvent.click(within(card('ETH/USDT')).getByRole('button', { name: 'このペアを隠す' }));
+    const handle = () =>
+      within(card('SOL/USDT')).getByRole('button', { name: /ドラッグして並べ替え/ });
+    fireEvent.keyDown(handle(), { key: 'ArrowUp' });
+    expect(cardOrder()).toEqual(['SOL/USDT', 'BTC/USDT']);
+    // 先頭のカードはそれ以上上げられないので、並び順も計測も変わらない
+    fireEvent.keyDown(handle(), { key: 'ArrowUp' });
+    expect(cardOrder()).toEqual(['SOL/USDT', 'BTC/USDT']);
+    expect(layoutEvents()).toEqual([
+      ['pair_visibility_changed', { pair_symbol: 'ETH/USDT', visible: false }],
+      ['pair_reordered', { pair_symbol: 'SOL/USDT', interaction_method: 'keyboard' }],
+    ]);
+    // 隠したペアは、SOL のカードを BTC のカードへドラッグしたときと同じ位置に戻る
+    fireEvent.click(screen.getByRole('button', { name: 'すべて表示' }));
+    expect(cardOrder()).toEqual(['SOL/USDT', 'BTC/USDT', 'ETH/USDT']);
+  });
+
+  it('チップの ←→ キーは、隠したペアも含めた隣のチップと入れ替える', () => {
+    const view = render(<App />);
+    receivePair(pairFixture({ pair: 'SOL/USDT', base: 'SOL' }));
+    view.rerender(<App />);
+    const group = screen.getByRole('group', { name: /表示するペア/ });
+    const chip = (pair: string) => within(group).getByRole('button', { name: pair });
+    const chipOrder = () =>
+      within(group)
+        .getAllByRole('button')
+        .filter((button) => button.hasAttribute('aria-pressed'))
+        .map((button) => button.textContent);
+    fireEvent.click(chip('ETH/USDT'));
+    fireEvent.keyDown(chip('SOL/USDT'), { key: 'ArrowLeft' });
+    expect(chipOrder()).toEqual(['BTC/USDT', 'SOL/USDT', 'ETH/USDT']);
+    expect(cardOrder()).toEqual(['BTC/USDT', 'SOL/USDT']);
+  });
+
   it('カードのドラッグ・非表示と「すべて表示」を反映して計測する', () => {
     render(<App />);
     fireEvent.dragStart(card('ETH/USDT'));

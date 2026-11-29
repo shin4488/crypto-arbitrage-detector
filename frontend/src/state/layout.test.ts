@@ -40,6 +40,53 @@ describe('applyLayoutAction', () => {
     );
   });
 
+  describe('moveBy（visibleOnly）', () => {
+    const etherHidden = { order: [], hidden: ['ETH'] };
+    const moveVisible = (layout: typeof etherHidden, pair: string, delta: -1 | 1) =>
+      applyLayoutAction(layout, pairs, { type: 'moveBy', pair, delta, visibleOnly: true });
+
+    it('隠しているペアを飛ばして、表示中の隣と入れ替える', () => {
+      const up = moveVisible(etherHidden, 'XRP', -1);
+      expect(ids(visiblePairs(pairs, up))).toEqual(['XRP', 'BTC', 'DOGE']);
+      const down = moveVisible(etherHidden, 'BTC', 1);
+      expect(ids(visiblePairs(pairs, down))).toEqual(['XRP', 'BTC', 'DOGE']);
+    });
+
+    it('隠しているペアの位置は、表示中の隣へドラッグしたとき（moveTo）と同じになる', () => {
+      const up = moveVisible(etherHidden, 'XRP', -1);
+      expect(ids(orderedPairs(pairs, up))).toEqual(['XRP', 'BTC', 'ETH', 'DOGE']);
+      expect(up).toEqual(
+        applyLayoutAction(etherHidden, pairs, { type: 'moveTo', pair: 'XRP', target: 'BTC' }),
+      );
+      const down = moveVisible(etherHidden, 'BTC', 1);
+      expect(ids(orderedPairs(pairs, down))).toEqual(['ETH', 'XRP', 'BTC', 'DOGE']);
+      expect(down).toEqual(
+        applyLayoutAction(etherHidden, pairs, { type: 'moveTo', pair: 'BTC', target: 'XRP' }),
+      );
+    });
+
+    it('表示中の端では、その先に隠しているペアがあっても動かない', () => {
+      const firstHidden = { order: [], hidden: ['BTC'] };
+      expect(moveVisible(firstHidden, 'ETH', -1)).toBe(firstHidden);
+      const lastHidden = { order: [], hidden: ['DOGE'] };
+      expect(moveVisible(lastHidden, 'XRP', 1)).toBe(lastHidden);
+    });
+
+    it('知らないペアや隠しているペアでは何もしない', () => {
+      expect(moveVisible(etherHidden, 'SOL', 1)).toBe(etherHidden);
+      expect(moveVisible(etherHidden, 'ETH', 1)).toBe(etherHidden);
+    });
+  });
+
+  it('moveBy（visibleOnly なし）は、隠しているペアも含めた隣と入れ替える', () => {
+    const layout = { order: [], hidden: ['ETH'] };
+    const up = applyLayoutAction(layout, pairs, { type: 'moveBy', pair: 'XRP', delta: -1 });
+    expect(ids(orderedPairs(pairs, up))).toEqual(['BTC', 'XRP', 'ETH', 'DOGE']);
+    expect(applyLayoutAction(layout, pairs, { type: 'moveBy', pair: 'SOL', delta: 1 })).toBe(
+      layout,
+    );
+  });
+
   it('moveTo は下へ動かせば目標の後ろ、上へ動かせば目標の前に入る', () => {
     const down = applyLayoutAction(emptyLayout, pairs, {
       type: 'moveTo',
