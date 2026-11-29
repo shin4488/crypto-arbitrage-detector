@@ -3,7 +3,8 @@
 # Go はローカルに入れない前提なので、既定では Docker コンテナの中で go コマンドを動かす。
 # ローカルに Go がある環境や CI では `make test GO=go` のように上書きできる。
 
-LINT_IMAGE    ?= golangci/golangci-lint:v2.15.0
+# golangci-lint の版は .golangci-lint-version に書く。CI（golangci-lint-action の version-file）も同じファイルを読む
+LINT_IMAGE    ?= golangci/golangci-lint:$(shell cat .golangci-lint-version)
 MOD_CACHE     ?= crypto-arb-gomod
 BUILD_CACHE   ?= crypto-arb-gobuild
 LINT_CACHE    ?= crypto-arb-golangci

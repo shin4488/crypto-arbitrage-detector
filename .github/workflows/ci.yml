@@ -44,7 +44,8 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.15.0
+          # 版は backend/.golangci-lint-version に書く（backend/Makefile も同じファイルを読む）。パスは working-directory からの相対
+          version-file: .golangci-lint-version
           working-directory: backend
       - name: 既知の脆弱性検査（govulncheck）
         uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
