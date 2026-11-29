@@ -1,4 +1,10 @@
-import { divideDecimals, multiplyDecimals, signOf, subtractDecimals } from '../format/number';
+import {
+  addDecimals,
+  divideDecimals,
+  multiplyDecimals,
+  signOf,
+  subtractDecimals,
+} from '../format/number';
 import type { Direction, Episode } from '../protocol/types';
 
 /** 取引金額の既定値（Quote 通貨建て）。1 BTC 単位は金額が大きすぎて実感が湧かないため、少額を基準にする */
@@ -32,9 +38,13 @@ export function normalizeAmount(input: string): string {
 }
 
 /**
- * 金額を買値で割って数量にし、1単位あたりの値を数量倍する。
- * 少額なら最良価格の数量で足りるので、最良価格で計算する（板の深い段は使わない）。
- * 利益が出る方向で、板で利益が出る数量を超える場合は、その数量とサーバーの計算値を使う。
+ * 金額を最良の買値で割って数量にし、その数量を売買したときの内訳を求める。数量によって計算が変わる。
+ * - 最良気配どうしで約定する量まで: 最良気配の1単位あたりの値を数量倍する。
+ * - それを超え、板で利益が出る量まで: 超えた分は板の深い段で約定する。段ごとの価格は受け取っていないので、
+ *   サーバーが板を突き合わせた合計と最良気配ぶんの差を、超えた数量に比例して割り当てる。
+ *   深い段ほど1単位あたりの利益が小さいので、この値は板どおりに約定したときの値を超えない。
+ * - 利益が出る方向で、板で利益が出る量を超える: その量とサーバーの計算値を使う。
+ * 利益が出ない方向はサーバーが板を突き合わせないので、常に最良気配で計算する。
  */
 export function planForAmount(d: Direction, amount: string): TradePlan {
   const quantity = divideDecimals(normalizeAmount(amount), d.bestAsk.price, QUANTITY_SCALE);
@@ -42,18 +52,36 @@ export function planForAmount(d: Direction, amount: string): TradePlan {
     return {
       quantity: d.quantity,
       gross: d.grossProfit,
-      fees: multiplyDecimals(feePerUnit(d), d.quantity),
+      fees: subtractDecimals(d.grossProfit, d.netProfit),
       net: d.netProfit,
       capped: true,
     };
   }
-  return {
-    quantity,
-    gross: multiplyDecimals(d.grossSpread, quantity),
-    fees: multiplyDecimals(feePerUnit(d), quantity),
-    net: multiplyDecimals(d.netSpread, quantity),
-    capped: false,
+  const bestQuantity =
+    Number(d.bestAsk.quantity) < Number(d.bestBid.quantity)
+      ? d.bestAsk.quantity
+      : d.bestBid.quantity;
+  if (!d.profitable || Number(quantity) <= Number(bestQuantity)) {
+    return {
+      quantity,
+      gross: multiplyDecimals(d.grossSpread, quantity),
+      fees: multiplyDecimals(feePerUnit(d), quantity),
+      net: multiplyDecimals(d.netSpread, quantity),
+      capped: false,
+    };
+  }
+  // 最良気配を超えた数量が、深い段で約定する数量全体に占める割合。割り算は切り捨てるので、割り当てが多くなることはない
+  const share = divideDecimals(
+    subtractDecimals(quantity, bestQuantity),
+    subtractDecimals(d.quantity, bestQuantity),
+  );
+  const beyondBest = (perUnit: string, total: string): string => {
+    const atBest = multiplyDecimals(perUnit, bestQuantity);
+    return addDecimals(atBest, multiplyDecimals(subtractDecimals(total, atBest), share));
   };
+  const gross = beyondBest(d.grossSpread, d.grossProfit);
+  const net = beyondBest(d.netSpread, d.netProfit);
+  return { quantity, gross, fees: subtractDecimals(gross, net), net, capped: false };
 }
 
 /** 履歴1件について、指定した金額で売買していた場合の数量と純利益（最大純利益の時点の価格で計算） */
