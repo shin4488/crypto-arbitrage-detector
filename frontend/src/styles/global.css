@@ -220,16 +220,16 @@ h2 {
   margin: 0 auto;
 }
 
-.icon-button:hover:not(:disabled),
-.icon-button:focus-visible {
-  border-color: var(--line);
-  color: CanvasText;
-  background: var(--tint);
-}
-
 .icon-button:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+.icon-button:focus-visible,
+.icon-button:hover:not(:disabled) {
+  border-color: var(--line);
+  color: CanvasText;
+  background: var(--tint);
 }
 
 .badge {
@@ -424,13 +424,13 @@ tbody th {
   font-weight: 600;
 }
 
-.chip:hover:not(:disabled) {
-  border-color: currentColor;
-}
-
 .chip:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: currentColor;
 }
 
 /* ドラッグできるペアを、表示切り替え専用のボタンと見分けられるようにする。 */
