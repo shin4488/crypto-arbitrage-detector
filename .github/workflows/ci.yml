@@ -42,7 +42,7 @@ jobs:
       - name: カバレッジ
         run: go tool cover -func=coverage.out | tail -1
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           # 版は backend/.golangci-lint-version に書く（backend/Makefile も同じファイルを読む）。パスは working-directory からの相対
           version-file: .golangci-lint-version
